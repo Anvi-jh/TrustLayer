@@ -1,0 +1,14 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+COPY requirements-deploy.txt .
+RUN pip install --no-cache-dir -r requirements-deploy.txt
+
+COPY trustlayer/ ./trustlayer/
+COPY sample_data/ ./sample_data/
+COPY wsgi.py .
+
+ENV PORT=7860
+EXPOSE 7860
+
+CMD ["sh", "-c", "gunicorn --bind 0.0.0.0:${PORT} --workers 2 --threads 4 --timeout 120 wsgi:app"]

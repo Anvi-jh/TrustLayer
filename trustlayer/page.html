@@ -1,0 +1,1765 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>TrustLayer — Statistical & ML Validation Dashboard</title>
+  <style>
+    :root {
+      --lime: #E6FF55;
+      --lime-soft: #F4FFAE;
+      --forest: #0A3C23;
+      --pine: #052D23;
+      --white: #FFFFFF;
+      --bg: #F6F9F7;
+      --surface-alt: #EFF5F1;
+      --border: #D5E2DA;
+      --ink: #0D231C;
+      --muted: #4C695D;
+      --pass-bg: #E3F6E8;
+      --pass-fg: #0A3C23;
+      --warn-bg: #FFF3D1;
+      --warn-fg: #855200;
+      --fail-bg: #FCE7E7;
+      --fail-fg: #A32020;
+      --shadow: 0 8px 28px rgba(5, 45, 35, 0.06);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--white); color: var(--ink); font: 15px/1.55 "Inter", "Segoe UI", system-ui, -apple-system, sans-serif; }
+    a { color: var(--forest); text-decoration: none; font-weight: 600; }
+    a:hover { text-decoration: underline; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1240px; margin: 0 auto; padding: 12px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; color: var(--pine); letter-spacing: -0.02em; }
+    .brand-mark {
+      width: 28px; height: 28px; border-radius: 9px; background: var(--pine); color: var(--lime);
+      display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 900;
+    }
+    .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab-btn {
+      border: 1px solid transparent; background: transparent; color: var(--muted);
+      padding: 7px 14px; border-radius: 999px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { background: var(--surface-alt); color: var(--pine); }
+    .tab-btn.active { background: var(--pine); color: var(--white); }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      border-radius: 999px; padding: 9px 18px; font: inherit; font-size: 13.5px; font-weight: 700;
+      cursor: pointer; border: 1.5px solid transparent; transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-pine { background: var(--pine); color: var(--white); }
+    .btn-pine:hover:not(:disabled) { background: var(--forest); }
+    .btn-lime { background: var(--lime); color: var(--pine); border-color: var(--lime); }
+    .btn-lime:hover:not(:disabled) { filter: brightness(0.95); }
+    .btn-outline { background: var(--white); color: var(--pine); border-color: var(--border); }
+    .btn-outline:hover:not(:disabled) { border-color: var(--pine); background: var(--surface-alt); }
+    .btn-sm { padding: 6px 13px; font-size: 12.5px; }
+
+    .container { max-width: 1240px; margin: 0 auto; padding: 22px 20px 64px; }
+
+    .hero {
+      background: var(--lime); border-radius: 22px; padding: 28px 30px;
+      display: grid; grid-template-columns: 1.15fr 1fr; gap: 26px; align-items: center;
+      box-shadow: var(--shadow);
+    }
+    .eyebrow {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--forest); margin-bottom: 8px;
+    }
+    .hero h1 {
+      margin: 0 0 10px; font-size: clamp(28px, 3.6vw, 42px); line-height: 1.12;
+      color: var(--pine); font-weight: 700; letter-spacing: -0.025em;
+    }
+    .hero h1 em { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 500; }
+    .hero p { margin: 0 0 18px; color: var(--forest); max-width: 54ch; font-size: 15px; }
+    .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+    .loader-card {
+      background: var(--white); border-radius: 16px; padding: 18px;
+      border: 1.5px solid rgba(5, 45, 35, 0.14);
+    }
+    .dropzone {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%;
+      border: 2px dashed rgba(10, 60, 35, 0.28); border-radius: 12px; padding: 18px 16px;
+      text-align: center; cursor: pointer; background: #FAFCFA; transition: all 0.15s ease;
+    }
+    .dropzone:hover, .dropzone.drag { border-color: var(--pine); background: #F1F8F3; }
+    .dropzone input { display: none; }
+    .dropzone strong { display: block; color: var(--pine); font-size: 14px; }
+    .dropzone span { font-size: 12.5px; color: var(--muted); }
+    .loader-meta { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600;
+      color: var(--pine); background: var(--surface-alt); padding: 6px 12px; border-radius: 999px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--forest); }
+    .dot.busy { background: #D97706; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .kpi-strip {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-top: 18px;
+    }
+    .kpi-card {
+      background: var(--pine); color: var(--white); border-radius: var(--radius); padding: 18px 20px;
+      display: flex; flex-direction: column; justify-content: space-between; min-height: 112px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-card.alt { background: var(--forest); }
+    .kpi-label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #C2D8CC; }
+    .kpi-val { font-size: clamp(24px, 2.4vw, 32px); font-weight: 800; color: var(--lime); line-height: 1.15; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 12.5px; color: #E2EFE8; }
+
+    .tab-panel { display: none; margin-top: 22px; }
+    .tab-panel.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .card {
+      background: var(--white); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; box-shadow: 0 2px 10px rgba(5, 45, 35, 0.03);
+    }
+    .card + .card, .stack > * + * { margin-top: 18px; }
+    .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+    .card h2 { margin: 0; font-size: 17px; color: var(--pine); font-weight: 750; letter-spacing: -0.01em; }
+    .card h3 { margin: 0 0 8px; font-size: 14.5px; color: var(--forest); font-weight: 700; }
+    .subtext { font-size: 13px; color: var(--muted); margin: 3px 0 0; }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 16px; }
+    .field { display: flex; flex-direction: column; gap: 4px; min-width: 145px; }
+    .field label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    select, input[type="text"] {
+      font: inherit; font-size: 14px; padding: 8px 12px; border-radius: 10px;
+      border: 1.5px solid var(--border); background: var(--white); color: var(--ink);
+    }
+    select:focus, input[type="text"]:focus { outline: none; border-color: var(--pine); }
+    .check-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--pine); cursor: pointer; }
+
+    .mode-pills { display: inline-flex; background: var(--surface-alt); padding: 4px; border-radius: 999px; gap: 4px; margin-bottom: 16px; flex-wrap: wrap; }
+    .mode-pill {
+      border: 0; background: transparent; color: var(--muted); padding: 6px 14px; border-radius: 999px;
+      font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .mode-pill.active { background: var(--pine); color: var(--lime); }
+
+    .group-checks { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 12px; background: var(--bg); margin-bottom: 14px; }
+    .group-checks label { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--white); border: 1px solid var(--border); cursor: pointer; }
+
+    .badge {
+      display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .badge.pass { background: var(--pass-bg); color: var(--pass-fg); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn-fg); }
+    .badge.fail { background: var(--fail-bg); color: var(--fail-fg); }
+    .badge.lime { background: var(--lime); color: var(--pine); }
+    .badge.pine { background: var(--pine); color: var(--white); }
+
+    .alert { border-radius: 12px; padding: 14px 16px; border: 1px solid transparent; margin-bottom: 14px; font-size: 13.5px; }
+    .alert.warn { background: var(--warn-bg); border-color: #F3D999; color: var(--warn-fg); }
+    .alert.fail { background: var(--fail-bg); border-color: #F5C2C2; color: var(--fail-fg); }
+    .alert.info { background: var(--surface-alt); border-color: var(--border); color: var(--pine); }
+
+    .check-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+    .check-item {
+      display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px;
+      border-radius: 12px; background: var(--bg); border: 1px solid var(--border);
+    }
+    .check-item strong { color: var(--pine); display: block; font-size: 14px; }
+    .check-item span { font-size: 13.5px; color: var(--ink); }
+
+    .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 13.2px; }
+    th {
+      background: var(--pine); color: var(--white); text-align: left; padding: 9px 12px;
+      font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap;
+    }
+    td { padding: 8px 12px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+    tr:last-child td { border-bottom: 0; }
+    tbody tr:nth-child(even) { background: #FAFDFB; }
+    td.num, th.num { text-align: right; }
+
+    .chart-box { width: 100%; overflow-x: auto; }
+    svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
+
+    #tooltip {
+      position: fixed; pointer-events: none; z-index: 90; display: none;
+      background: var(--pine); color: var(--white); padding: 8px 12px; border-radius: 10px;
+      font-size: 12px; line-height: 1.4; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22); max-width: 280px;
+    }
+    #tooltip strong { color: var(--lime); display: block; margin-bottom: 2px; }
+
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px;
+      background: var(--surface-alt); border: 1px solid var(--border); font-size: 12.5px; font-weight: 600; color: var(--pine);
+    }
+    .chip button { border: 0; background: transparent; cursor: pointer; font-weight: 800; color: var(--fail-fg); padding: 0 2px; }
+
+    .trust-banner {
+      background: var(--pine); color: var(--white); border-radius: 16px; padding: 20px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .trust-score-num { font-size: 46px; font-weight: 800; color: var(--lime); line-height: 1; font-variant-numeric: tabular-nums; }
+
+    .history-list { display: flex; flex-direction: column; gap: 10px; }
+    .history-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg);
+    }
+    .empty-state {
+      text-align: center; padding: 38px 20px; color: var(--muted); border: 1.5px dashed var(--border);
+      border-radius: 14px; background: #FBFDFC;
+    }
+
+    @media (max-width: 1024px) {
+      .kpi-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .hero { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .hero { padding: 20px; }
+    }
+    @media (max-width: 480px) {
+      .kpi-strip { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark">T</span>
+        <span>TrustLayer</span>
+      </div>
+      <nav class="nav-tabs" aria-label="Dashboard sections">
+        <button class="tab-btn active" data-tab="profile">Overview &amp; Profiling</button>
+        <button class="tab-btn" data-tab="validate">Trust Validation</button>
+        <button class="tab-btn" data-tab="stats">Statistical Lab</button>
+        <button class="tab-btn" data-tab="ml">ML Explainability</button>
+        <button class="tab-btn" data-tab="history">History</button>
+      </nav>
+      <div class="header-actions">
+        <button class="btn btn-lime btn-sm" id="btn-sample-top">Try Sample CSV</button>
+        <button class="btn btn-pine btn-sm" id="btn-export-pdf" disabled>Export PDF Report</button>
+        <a id="df-back" href="/" style="display:none;font-size:13px;margin-left:4px;">Data Formulator</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Multi-Format Profiling &middot; Parametric &amp; Non-Parametric Rigor &middot; ML Explainability</div>
+        <h1>Question the numbers.<br><em>Trust the insight.</em></h1>
+        <p>Upload CSV, TSV, Excel, Parquet, or JSON (up to 150 MB). Audit data health, run 2-group or multi-group ANOVA, proportion A/B tests, paired checks, Chi-square, and screen ML models for data leakage.</p>
+        <div class="hero-actions">
+          <button class="btn btn-pine" id="btn-sample">Load Sample Campaign Data</button>
+          <button class="btn btn-outline" id="btn-export-pdf-hero" disabled>Download PDF Report</button>
+        </div>
+      </div>
+
+      <div class="loader-card">
+        <label class="dropzone" id="dropzone">
+          <input type="file" id="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.parquet,.json">
+          <strong>Drop CSV, Excel, Parquet, TSV, or JSON here</strong>
+          <span>Cached once per session &mdash; up to 150 MB</span>
+        </label>
+        <div class="loader-meta">
+          <div id="saved-wrap" style="display:none;">
+            <div class="field">
+              <label for="saved">Or Saved Data Formulator Table</label>
+              <select id="saved"><option value="">None selected</option></select>
+            </div>
+          </div>
+          <div>
+            <span class="status-pill"><span class="dot" id="status-dot"></span><span id="status">No dataset loaded yet &mdash; click "Load Sample Campaign Data" to explore.</span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="kpi-strip" aria-label="Dataset and validation metrics">
+      <div class="kpi-card">
+        <span class="kpi-label">Rows &times; Columns</span>
+        <span class="kpi-val" id="kpi-shape">&mdash;</span>
+        <span class="kpi-sub" id="kpi-types">Load a dataset to profile</span>
+      </div>
+      <div class="kpi-card alt">
+        <span class="kpi-label">Missing Values</span>
+        <span class="kpi-val" id="kpi-missing">&mdash;</span>
+        <span class="kpi-sub" id="kpi-missing-sub">Cell-level missingness</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Duplicate Rows</span>
+        <span class="kpi-val" id="kpi-dups">&mdash;</span>
+        <span class="kpi-sub" id="kpi-dups-sub">Exact duplicate records</span>
+      </div>
+      <div class="kpi-card alt">
+        <span class="kpi-label">Outliers (1.5&times;IQR)</span>
+        <span class="kpi-val" id="kpi-outliers">&mdash;</span>
+        <span class="kpi-sub" id="kpi-outliers-sub">Extreme values across columns</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Trust Score</span>
+        <span class="kpi-val" id="kpi-trust">&mdash;</span>
+        <span class="kpi-sub" id="kpi-trust-sub">Run Trust Check to score</span>
+      </div>
+    </section>
+
+    <!-- TAB 1: OVERVIEW & PROFILING -->
+    <section class="tab-panel active" id="tab-profile">
+      <div class="card" id="clean-card" style="display:none;margin-bottom:18px;">
+        <div class="card-header">
+          <div>
+            <h2>Data Cleaning &amp; Preparation</h2>
+            <p class="subtext">Apply non-destructive filters across profiling, statistical checks, and ML modeling.</p>
+          </div>
+        </div>
+        <div class="controls" style="margin-bottom:4px;">
+          <label class="check-toggle"><input type="checkbox" id="opt-dedup"> Remove duplicate rows</label>
+          <label class="check-toggle"><input type="checkbox" id="opt-dropna"> Drop rows with missing values</label>
+          <div class="field">
+            <label for="opt-outlier">Outlier Handling</label>
+            <select id="opt-outlier">
+              <option value="none">Keep all values</option>
+              <option value="winsorize">Winsorize (1.5&times;IQR clip)</option>
+              <option value="iqr_trim">Trim outlier rows</option>
+            </select>
+          </div>
+          <button class="btn btn-pine btn-sm" id="btn-apply-clean">Apply &amp; Re-profile</button>
+        </div>
+        <div id="clean-status" class="subtext"></div>
+      </div>
+
+      <div class="stack" id="profile-root">
+        <div class="empty-state">Upload any CSV, Excel, Parquet, TSV, or JSON file, or click <strong>Load Sample Campaign Data</strong> above to inspect distributions, outliers, correlations, and column summaries.</div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TRUST VALIDATION -->
+    <section class="tab-panel" id="tab-validate">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Statistical Trust &amp; Hypothesis Validation</h2>
+            <p class="subtext">Supports 2-group comparisons, 3+ group Welch ANOVA + Kruskal-Wallis + Holm post-hoc, binary conversion rates, and paired before/after tests.</p>
+          </div>
+        </div>
+
+        <div class="mode-pills" role="tablist">
+          <button class="mode-pill active" data-vmode="groups">Numeric Groups (2 or 3+)</button>
+          <button class="mode-pill" data-vmode="proportions">Binary / Conversion Rate</button>
+          <button class="mode-pill" data-vmode="paired">Paired (Before vs. After)</button>
+        </div>
+
+        <!-- Mode: Groups / Proportions -->
+        <div id="val-group-controls">
+          <div class="controls">
+            <div class="field"><label for="metric" id="lbl-metric">Numeric Metric</label><select id="metric"></select></div>
+            <div class="field" id="pos-wrap" style="display:none;"><label for="pos-label">Positive Outcome</label><select id="pos-label"></select></div>
+            <div class="field"><label for="group">Grouped By</label><select id="group"></select></div>
+            <div class="field">
+              <label for="group-mode">Grouping Mode</label>
+              <select id="group-mode">
+                <option value="exact">Exact Categories</option>
+                <option value="top_n">Top 6 + Other</option>
+                <option value="auto_bin">Auto-Bin Numeric (Quartiles)</option>
+              </select>
+            </div>
+            <div class="field" id="pair-a-wrap"><label for="a">Group A</label><select id="a"></select></div>
+            <div class="field" id="pair-b-wrap"><label for="b">Group B</label><select id="b"></select></div>
+            <label class="check-toggle"><input type="checkbox" id="multi-toggle"> Compare 3+ / All groups</label>
+            <button class="btn btn-pine" id="check" disabled>Run Trust Check</button>
+          </div>
+          <div class="group-checks" id="multi-groups-box" style="display:none;"></div>
+        </div>
+
+        <!-- Mode: Paired -->
+        <div id="val-paired-controls" style="display:none;">
+          <div class="controls">
+            <div class="field"><label for="paired-a">Column A (e.g., Before)</label><select id="paired-a"></select></div>
+            <div class="field"><label for="paired-b">Column B (e.g., After)</label><select id="paired-b"></select></div>
+            <button class="btn btn-pine" id="check-paired" disabled>Run Paired Check</button>
+          </div>
+        </div>
+
+        <div id="trust-root"><div class="empty-state">Choose a validation mode and columns above, then click <strong>Run Trust Check</strong>.</div></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: STATISTICAL LAB (CHI-SQUARE) -->
+    <section class="tab-panel" id="tab-stats">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Chi-Square Test of Independence</h2>
+            <p class="subtext">Test independence between any two categorical columns, with Cram&eacute;r's V, bootstrap 95% CI, and observed vs. expected counts.</p>
+          </div>
+        </div>
+        <div class="controls">
+          <div class="field"><label for="chi-a">Column A</label><select id="chi-a"></select></div>
+          <div class="field"><label for="chi-b">Column B</label><select id="chi-b"></select></div>
+          <label class="check-toggle"><input type="checkbox" id="chi-topn" checked> Bucket >15 categories into Top 14 + Other</label>
+          <button class="btn btn-pine" id="run-chi" disabled>Run Chi-Square Test</button>
+        </div>
+        <div id="chi-root"><div class="empty-state">Pick two categorical columns and click <strong>Run Chi-Square Test</strong>.</div></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ML EXPLAINABILITY & LEAKAGE -->
+    <section class="tab-panel" id="tab-ml">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Predictive Modeling, Explainability &amp; Leakage Guard</h2>
+            <p class="subtext">Benchmarks Baseline, Linear/Logistic Regression, Random Forest, and HistGradientBoosting via 5-fold CV, evaluates once on test data, and explains suspicious leakage.</p>
+          </div>
+        </div>
+        <div class="controls">
+          <div class="field"><label for="target">Target Column</label><select id="target"></select></div>
+          <button class="btn btn-pine" id="train" disabled>Train &amp; Explain</button>
+        </div>
+        <div id="exclude-wrap" style="display:none; margin-bottom: 14px;">
+          <strong style="font-size:12.5px;color:var(--muted);">EXCLUDED COLUMNS (RE-TRAIN WITHOUT LEAKS):</strong>
+          <div class="chip-row" id="exclude-chips"></div>
+        </div>
+        <div id="model-root"><div class="empty-state">Choose a target column and click <strong>Train &amp; Explain</strong> to inspect model comparisons, ROC / residual diagnostics, feature importance, and leakage explanations.</div></div>
+      </div>
+      <div id="investigate-root" style="margin-top:18px;"></div>
+    </section>
+
+    <!-- TAB 5: ANALYSIS HISTORY -->
+    <section class="tab-panel" id="tab-history">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Saved Analysis History</h2>
+            <p class="subtext">Reload past profiling, validation, Chi-square, or ML runs into the dashboard or export them to PDF anytime.</p>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-outline btn-sm" id="btn-refresh-history">Refresh</button>
+            <button class="btn btn-outline btn-sm" id="btn-clear-history">Clear All</button>
+          </div>
+        </div>
+        <div id="history-root"><div class="empty-state">No saved analyses yet.</div></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="tooltip" role="tooltip"></div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const state = {
+      datasetId: null,
+      source: null,
+      datasetName: "",
+      cols: [],
+      tables: [],
+      profile: null,
+      validation: null,
+      chisquare: null,
+      prediction: null,
+      excluded: [],
+      selectedDistCol: null,
+      corrMode: "pearson",
+      vmode: "groups",
+    };
+
+    const headers = { "X-TrustLayer": "1" };
+    const browserId = localStorage.getItem("df_browser_id");
+    if (browserId) headers["X-Identity-Id"] = "browser:" + browserId;
+
+    const el = (tag, text, cls) => {
+      const node = document.createElement(tag);
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      if (cls) node.className = cls;
+      return node;
+    };
+
+    const svgEl = (tag, attrs = {}) => {
+      const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+      return node;
+    };
+
+    function fmt(v, digits = 3) {
+      if (v === null || v === undefined || Number.isNaN(v)) return "\u2014";
+      if (typeof v === "number") {
+        if (Math.abs(v) >= 10000 || (v !== 0 && Math.abs(v) < 0.001)) return v.toExponential(2);
+        return Number(v.toFixed(digits)).toString();
+      }
+      return String(v);
+    }
+
+    function setStatus(text, busy = false) {
+      $("status").textContent = text;
+      $("status-dot").classList.toggle("busy", busy);
+    }
+
+    function showTip(evt, title, body) {
+      const t = $("tooltip");
+      t.replaceChildren(el("strong", title), el("span", body));
+      t.style.display = "block";
+      const pad = 14;
+      const x = Math.min(window.innerWidth - 290, evt.clientX + pad);
+      const y = Math.min(window.innerHeight - 90, evt.clientY + pad);
+      t.style.left = Math.max(8, x) + "px";
+      t.style.top = Math.max(8, y) + "px";
+    }
+    function hideTip() { $("tooltip").style.display = "none"; }
+    function attachTip(node, title, body) {
+      node.style.cursor = "pointer";
+      node.addEventListener("mousemove", e => showTip(e, title, body));
+      node.addEventListener("mouseleave", hideTip);
+    }
+
+    async function api(url, body) {
+      const res = await fetch(url, body ? { method: "POST", body, headers } : { headers });
+      const data = await res.json().catch(() => ({ error: "Server error, please inspect logs." }));
+      if (!res.ok) throw new Error(data.error?.message || data.error || "Request failed");
+      return data;
+    }
+
+    function getCleaningOptions() {
+      return {
+        deduplicate: $("opt-dedup").checked,
+        dropna: $("opt-dropna").checked,
+        outlier_mode: $("opt-outlier").value,
+      };
+    }
+
+    function buildForm(extra = {}, includeCache = true) {
+      const f = new FormData();
+      if (includeCache && state.datasetId) {
+        f.append("dataset_id", state.datasetId);
+      } else if (state.source === "file" && $("file").files[0]) {
+        f.append("file", $("file").files[0]);
+      } else if (state.source === "sample") {
+        f.append("sample", "1");
+      } else if (state.source === "saved" && $("saved").value !== "") {
+        const t = state.tables[$("saved").value];
+        f.append("workspace", t.workspace);
+        f.append("table", t.table);
+      }
+      f.append("cleaning", JSON.stringify(getCleaningOptions()));
+      for (const [k, v] of Object.entries(extra)) {
+        if (v !== undefined && v !== null) f.append(k, v);
+      }
+      return f;
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + tabName));
+      if (tabName === "history") loadHistory();
+    }
+    document.querySelectorAll(".tab-btn").forEach(b => { b.onclick = () => switchTab(b.dataset.tab); });
+
+    function updateExportButtons() {
+      const hasData = Boolean(state.profile || state.validation || state.prediction || state.chisquare);
+      $("btn-export-pdf").disabled = !hasData;
+      $("btn-export-pdf-hero").disabled = !hasData;
+    }
+
+    function updateKPIs() {
+      if (state.profile) {
+        const ov = state.profile.overview;
+        $("kpi-shape").textContent = `${ov.rows.toLocaleString()} \u00d7 ${ov.columns}`;
+        $("kpi-types").textContent = `${ov.numeric_columns} numeric \u00b7 ${ov.categorical_columns} cat` + (ov.datetime_columns ? ` \u00b7 ${ov.datetime_columns} date` : "");
+        $("kpi-missing").textContent = `${ov.missing_pct}%`;
+        $("kpi-missing-sub").textContent = `${ov.missing_cells.toLocaleString()} missing cells`;
+        $("kpi-dups").textContent = `${ov.duplicate_rows.toLocaleString()}`;
+        $("kpi-dups-sub").textContent = `${ov.duplicate_pct}% of total rows`;
+        $("kpi-outliers").textContent = `${ov.total_outliers.toLocaleString()}`;
+        $("kpi-outliers-sub").textContent = `${ov.rows_with_outliers_pct}% of rows affected`;
+      }
+      if (state.validation) {
+        $("kpi-trust").textContent = `${state.validation.score}/100`;
+        $("kpi-trust-sub").textContent = `${state.validation.verdict}`;
+      } else {
+        $("kpi-trust").textContent = "\u2014";
+        $("kpi-trust-sub").textContent = "Run Trust Check to score";
+      }
+      updateExportButtons();
+    }
+
+    function fillSelect(id, values) {
+      const sel = $(id);
+      const prev = sel.value;
+      sel.replaceChildren(...values.map(v => new Option(v, v)));
+      if (values.includes(prev)) sel.value = prev;
+    }
+
+    function updatePositiveOptions() {
+      const col = state.cols.find(c => c.name === $("metric").value);
+      fillSelect("pos-label", col?.values || []);
+      if ((col?.values || []).length > 1) $("pos-label").selectedIndex = 1;
+    }
+
+    function updateGroupValues() {
+      const col = state.cols.find(c => c.name === $("group").value);
+      const gMode = $("group-mode").value;
+      if (col?.numeric && col.unique_count > 10 && gMode === "exact") {
+        $("group-mode").value = "auto_bin";
+      } else if (col?.high_cardinality && !col.numeric && gMode === "exact") {
+        $("group-mode").value = "top_n";
+      }
+      const vals = col?.values || [];
+      fillSelect("a", vals);
+      fillSelect("b", vals);
+      if (vals.length > 1) $("b").selectedIndex = 1;
+
+      const box = $("multi-groups-box");
+      box.replaceChildren();
+      if ($("group-mode").value === "auto_bin") {
+        box.append(el("span", "Numeric grouping column will be auto-binned into 4 quartile groups.", "subtext"));
+      } else {
+        const allBtn = el("button", "Select All", "btn btn-outline btn-sm");
+        allBtn.type = "button";
+        allBtn.onclick = () => box.querySelectorAll("input[type=checkbox]").forEach(cb => cb.checked = true);
+        box.append(allBtn);
+        vals.slice(0, 12).forEach((v, idx) => {
+          const lbl = el("label");
+          const cb = el("input");
+          cb.type = "checkbox"; cb.value = v; cb.checked = idx < 4;
+          lbl.append(cb, document.createTextNode(v));
+          box.append(lbl);
+        });
+      }
+    }
+
+    function populateValidationControls() {
+      const numCols = state.cols.filter(c => c.numeric).map(c => c.name);
+      const binCols = state.cols.filter(c => c.binary).map(c => c.name);
+      const grpCols = state.cols.filter(c => c.unique_count >= 2).map(c => c.name);
+
+      if (state.vmode === "proportions") {
+        $("lbl-metric").textContent = "Binary Outcome Column";
+        fillSelect("metric", binCols.length ? binCols : grpCols);
+        $("pos-wrap").style.display = "flex";
+        updatePositiveOptions();
+      } else {
+        $("lbl-metric").textContent = "Numeric Metric";
+        fillSelect("metric", numCols);
+        $("pos-wrap").style.display = "none";
+      }
+      fillSelect("group", grpCols);
+      fillSelect("paired-a", numCols);
+      fillSelect("paired-b", numCols);
+      if (numCols.length > 1) $("paired-b").selectedIndex = 1;
+      updateGroupValues();
+
+      const multi = $("multi-toggle").checked || $("group-mode").value !== "exact";
+      $("pair-a-wrap").style.display = multi ? "none" : "flex";
+      $("pair-b-wrap").style.display = multi ? "none" : "flex";
+      $("multi-groups-box").style.display = multi ? "flex" : "none";
+
+      $("check").disabled = !(state.cols.length >= 2 && grpCols.length && $("metric").options.length);
+      $("check-paired").disabled = numCols.length < 2;
+    }
+
+    document.querySelectorAll(".mode-pill").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".mode-pill").forEach(b => b.classList.toggle("active", b === btn));
+        state.vmode = btn.dataset.vmode;
+        $("val-group-controls").style.display = state.vmode === "paired" ? "none" : "block";
+        $("val-paired-controls").style.display = state.vmode === "paired" ? "block" : "none";
+        if (state.cols.length) populateValidationControls();
+      };
+    });
+
+    async function loadDataset(sourceType) {
+      state.source = sourceType;
+      state.datasetId = null;
+      state.validation = null;
+      state.prediction = null;
+      state.chisquare = null;
+      state.excluded = [];
+      renderExcludedChips();
+      $("trust-root").replaceChildren(el("div", "Choose a validation mode and click Run Trust Check.", "empty-state"));
+      $("chi-root").replaceChildren(el("div", "Pick two categorical columns and click Run Chi-Square Test.", "empty-state"));
+      $("model-root").replaceChildren(el("div", "Choose a target column and click Train & Explain.", "empty-state"));
+      $("investigate-root").replaceChildren();
+
+      setStatus("Uploading & profiling dataset...", true);
+      try {
+        const up = await api("/api/trust/upload", buildForm({}, false));
+        state.datasetId = up.dataset_id;
+        state.datasetName = up.dataset_name;
+        state.cols = up.columns;
+        state.selectedDistCol = up.columns[0]?.name || null;
+
+        const profile = await api("/api/trust/profile", buildForm({ save_history: "1" }));
+        state.profile = profile;
+        $("clean-card").style.display = "block";
+        $("clean-status").textContent = "";
+
+        const chiCols = state.cols.filter(c => c.unique_count >= 2).map(c => c.name);
+        fillSelect("target", state.cols.map(c => c.name));
+        fillSelect("chi-a", chiCols);
+        fillSelect("chi-b", chiCols);
+        if (chiCols.length > 1) $("chi-b").selectedIndex = 1;
+        populateValidationControls();
+
+        if (sourceType === "sample") {
+          if (state.cols.some(c => c.name === "order_value")) {
+            $("metric").value = "order_value";
+            $("target").value = "order_value";
+          }
+          if (state.cols.some(c => c.name === "campaign")) {
+            $("group").value = "campaign";
+            updateGroupValues();
+            $("chi-a").value = "campaign";
+          }
+          if (chiCols.includes("customer_type")) $("chi-b").value = "customer_type";
+        }
+
+        $("train").disabled = state.cols.length < 2;
+        $("run-chi").disabled = chiCols.length < 2;
+        updateKPIs();
+        renderProfile();
+        setStatus(`Loaded ${state.datasetName} (${profile.overview.rows.toLocaleString()} rows \u00d7 ${profile.overview.columns} cols)`, false);
+      } catch (e) {
+        setStatus(e.message, false);
+      }
+    }
+
+    async function applyCleaningAndReprofile() {
+      if (!state.datasetId) return;
+      setStatus("Re-profiling with cleaning filters...", true);
+      try {
+        const [cols, profile] = await Promise.all([
+          api("/api/trust/columns", buildForm()),
+          api("/api/trust/profile", buildForm()),
+        ]);
+        state.cols = cols;
+        state.profile = profile;
+        populateValidationControls();
+        updateKPIs();
+        renderProfile();
+        $("clean-status").textContent = (profile.cleaning_actions || []).length
+          ? "Active filters: " + profile.cleaning_actions.join(" | ")
+          : "No cleaning filters active (using original rows).";
+        setStatus(`Updated profile (${profile.overview.rows.toLocaleString()} rows)`, false);
+      } catch (e) {
+        setStatus(e.message, false);
+      }
+    }
+
+    // ---------- SVG CHART BUILDERS ----------
+    function svgHistogram(hist, titleLabel = "Count") {
+      const w = 520, h = 210, pad = { l: 42, r: 14, t: 16, b: 34 };
+      const svg = svgEl("svg", { viewBox: `0 0 ${w} ${h}`, class: "chart" });
+      const counts = hist?.counts || [], ranges = hist?.ranges || [];
+      if (!counts.length) return svg;
+      const maxC = Math.max(...counts, 1);
+      const iw = w - pad.l - pad.r, ih = h - pad.t - pad.b, bw = iw / counts.length;
+
+      [0, 0.5, 1].forEach(frac => {
+        const y = pad.t + ih * (1 - frac);
+        svg.append(svgEl("line", { x1: pad.l, y1: y, x2: w - pad.r, y2: y, stroke: "#E4ECE7" }));
+        const lbl = svgEl("text", { x: pad.l - 6, y: y + 4, "text-anchor": "end", "font-size": 10, fill: "#4C695D" });
+        lbl.textContent = Math.round(maxC * frac);
+        svg.append(lbl);
+      });
+
+      counts.forEach((c, i) => {
+        const bh = (c / maxC) * ih, x = pad.l + i * bw + 1.5, y = pad.t + ih - bh;
+        const rect = svgEl("rect", { x, y, width: Math.max(2, bw - 3), height: Math.max(1, bh), rx: 4, fill: i % 2 === 0 ? "#0A3C23" : "#052D23" });
+        const r = ranges[i] || [0, 0];
+        attachTip(rect, `Range [${fmt(r[0], 2)}, ${fmt(r[1], 2)}]`, `${titleLabel}: ${c.toLocaleString()}`);
+        svg.append(rect);
+      });
+
+      [...new Set([0, Math.floor(counts.length / 2), counts.length - 1])].forEach(idx => {
+        const r = ranges[idx]; if (!r) return;
+        const txt = svgEl("text", { x: pad.l + (idx + 0.5) * bw, y: h - 10, "text-anchor": "middle", "font-size": 10, fill: "#4C695D" });
+        txt.textContent = fmt((r[0] + r[1]) / 2, 2);
+        svg.append(txt);
+      });
+      return svg;
+    }
+
+    function svgHorizontalBars(items, valueKey = "value", labelKey = "label", color = "#0A3C23", suffix = "") {
+      const rowH = 26, pad = { l: 135, r: 58, t: 8, b: 8 };
+      const w = 520, h = Math.max(70, items.length * rowH + pad.t + pad.b);
+      const svg = svgEl("svg", { viewBox: `0 0 ${w} ${h}`, class: "chart" });
+      if (!items.length) return svg;
+      const maxV = Math.max(...items.map(i => Math.abs(i[valueKey] || 0)), 1e-6), iw = w - pad.l - pad.r;
+
+      items.forEach((item, idx) => {
+        const y = pad.t + idx * rowH, val = item[valueKey] || 0, bw = Math.max(2, (Math.max(0, val) / maxV) * iw);
+        const lbl = svgEl("text", { x: pad.l - 8, y: y + 16, "text-anchor": "end", "font-size": 11.5, fill: "#052D23", "font-weight": 600 });
+        const rawLbl = String(item[labelKey]);
+        lbl.textContent = rawLbl.length > 18 ? rawLbl.slice(0, 17) + "\u2026" : rawLbl;
+        svg.append(lbl);
+
+        const bg = svgEl("rect", { x: pad.l, y: y + 4, width: iw, height: 15, rx: 6, fill: "#EFF5F1" });
+        const bar = svgEl("rect", { x: pad.l, y: y + 4, width: bw, height: 15, rx: 6, fill: color });
+        if (item.std !== undefined && item.std !== null) {
+          const errW = Math.min(iw - bw, (item.std / maxV) * iw);
+          svg.append(bg, bar, svgEl("line", { x1: Math.max(pad.l, pad.l + bw - errW), x2: Math.min(pad.l + iw, pad.l + bw + errW), y1: y + 11.5, y2: y + 11.5, stroke: "#E6FF55", "stroke-width": 2.5 }));
+        } else {
+          svg.append(bg, bar);
+        }
+
+        const valTxt = svgEl("text", { x: pad.l + iw + 8, y: y + 16, "font-size": 11.5, fill: "#052D23", "font-weight": 700 });
+        valTxt.textContent = fmt(val, 3) + suffix;
+        svg.append(valTxt);
+        attachTip(bar, rawLbl, `${fmt(val, 4)}${suffix}` + (item.std ? ` (\u00b1${fmt(item.std, 3)})` : ""));
+      });
+      return svg;
+    }
+
+    function svgBoxplots(rows) {
+      const valid = rows.filter(r => r.box);
+      const rowH = 38, pad = { l: 120, r: 24, t: 14, b: 28 };
+      const w = 540, h = Math.max(90, valid.length * rowH + pad.t + pad.b);
+      const svg = svgEl("svg", { viewBox: `0 0 ${w} ${h}`, class: "chart" });
+      if (!valid.length) return svg;
+
+      const allVals = valid.flatMap(r => [r.box.min, r.box.max]);
+      let gMin = Math.min(...allVals), gMax = Math.max(...allVals);
+      if (gMin === gMax) { gMin -= 1; gMax += 1; }
+      const iw = w - pad.l - pad.r, sx = v => pad.l + ((v - gMin) / (gMax - gMin)) * iw;
+
+      [0, 0.25, 0.5, 0.75, 1].forEach(f => {
+        const val = gMin + f * (gMax - gMin), x = sx(val);
+        svg.append(svgEl("line", { x1: x, y1: pad.t, x2: x, y2: h - pad.b, stroke: "#E8EFEA" }));
+        const lbl = svgEl("text", { x, y: h - 8, "text-anchor": "middle", "font-size": 10, fill: "#4C695D" });
+        lbl.textContent = fmt(val, 2);
+        svg.append(lbl);
+      });
+
+      valid.forEach((r, idx) => {
+        const b = r.box, cy = pad.t + idx * rowH + rowH / 2;
+        const lbl = svgEl("text", { x: pad.l - 10, y: cy + 4, "text-anchor": "end", "font-size": 11.5, fill: "#052D23", "font-weight": 700 });
+        lbl.textContent = r.label.length > 16 ? r.label.slice(0, 15) + "\u2026" : r.label;
+        svg.append(lbl);
+
+        svg.append(svgEl("line", { x1: sx(b.whisker_low), x2: sx(b.whisker_high), y1: cy, y2: cy, stroke: "#052D23", "stroke-width": 2 }));
+        svg.append(svgEl("line", { x1: sx(b.whisker_low), x2: sx(b.whisker_low), y1: cy - 7, y2: cy + 7, stroke: "#052D23", "stroke-width": 2 }));
+        svg.append(svgEl("line", { x1: sx(b.whisker_high), x2: sx(b.whisker_high), y1: cy - 7, y2: cy + 7, stroke: "#052D23", "stroke-width": 2 }));
+
+        const boxRect = svgEl("rect", {
+          x: sx(b.q25), y: cy - 11, width: Math.max(4, sx(b.q75) - sx(b.q25)), height: 22, rx: 5,
+          fill: idx % 2 === 0 ? "#E6FF55" : "#0A3C23", stroke: "#052D23", "stroke-width": 1.5
+        });
+        attachTip(boxRect, r.label, `Median: ${fmt(b.median, 3)} | IQR: [${fmt(b.q25, 2)}, ${fmt(b.q75, 2)}] | Range: [${fmt(b.min, 2)}, ${fmt(b.max, 2)}]`);
+        svg.append(boxRect);
+        svg.append(svgEl("line", { x1: sx(b.median), x2: sx(b.median), y1: cy - 11, y2: cy + 11, stroke: idx % 2 === 0 ? "#052D23" : "#E6FF55", "stroke-width": 2.5 }));
+
+        (b.outliers || []).forEach(ov => {
+          const dot = svgEl("circle", { cx: sx(ov), cy, r: 3.2, fill: "#B91C1C", opacity: 0.78 });
+          attachTip(dot, `${r.label} Outlier`, `Value: ${fmt(ov, 4)}`);
+          svg.append(dot);
+        });
+      });
+      return svg;
+    }
+
+    function svgHeatmap(cols, matrix, title = "Correlation") {
+      const n = cols.length, cell = Math.max(30, Math.min(48, Math.floor(380 / Math.max(n, 1))));
+      const pad = { l: 105, t: 80, r: 16, b: 16 }, w = pad.l + n * cell + pad.r, h = pad.t + n * cell + pad.b;
+      const svg = svgEl("svg", { viewBox: `0 0 ${w} ${h}`, class: "chart" });
+
+      cols.forEach((c, i) => {
+        const short = c.length > 12 ? c.slice(0, 11) + "\u2026" : c;
+        const rl = svgEl("text", { x: pad.l - 8, y: pad.t + i * cell + cell / 2 + 4, "text-anchor": "end", "font-size": 11, fill: "#052D23", "font-weight": 600 });
+        rl.textContent = short; svg.append(rl);
+        const cl = svgEl("text", { x: pad.l + i * cell + cell / 2, y: pad.t - 8, "text-anchor": "start", "font-size": 11, fill: "#052D23", "font-weight": 600, transform: `rotate(-38 ${pad.l + i * cell + cell / 2} ${pad.t - 8})` });
+        cl.textContent = short; svg.append(cl);
+      });
+
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          const val = matrix[i]?.[j], x = pad.l + j * cell, y = pad.t + i * cell;
+          let fill = "#F4F7F5", txtFill = "#052D23";
+          if (val !== null && val !== undefined) {
+            const absV = Math.min(1, Math.abs(val));
+            if (val >= 0) {
+              fill = `rgb(${Math.round(240 - absV * 235)},${Math.round(248 - absV * 203)},${Math.round(242 - absV * 207)})`;
+              if (absV > 0.55) txtFill = "#E6FF55";
+            } else {
+              fill = `rgb(${Math.round(252 - absV * 35)},${Math.round(245 - absV * 145)},${Math.round(240 - absV * 155)})`;
+              if (absV > 0.55) txtFill = "#FFFFFF";
+            }
+          }
+          const rect = svgEl("rect", { x: x + 1, y: y + 1, width: cell - 2, height: cell - 2, rx: 5, fill });
+          attachTip(rect, `${cols[i]} vs ${cols[j]}`, `${title}: ${fmt(val, 3)}`);
+          svg.append(rect);
+          if (cell >= 32 && val !== null && val !== undefined) {
+            const txt = svgEl("text", { x: x + cell / 2, y: y + cell / 2 + 4, "text-anchor": "middle", "font-size": 10, fill: txtFill, "font-weight": 700, "pointer-events": "none" });
+            txt.textContent = val.toFixed(2); svg.append(txt);
+          }
+        }
+      }
+      return svg;
+    }
+
+    function svgGroupCIs(items, valueKey = "mean", ciKey = "mean_ci_95", asPct = false) {
+      // Works for 2 groups, 3+ groups, OR conversion rates!
+      const all = items.flatMap(i => [i[valueKey], ...(i[ciKey] || [])]).filter(v => v !== null && v !== undefined);
+      let ymin = Math.min(...all), ymax = Math.max(...all);
+      const span = ymax - ymin || Math.abs(ymax) * 0.2 || 0.1;
+      ymin = asPct ? Math.max(0, ymin - span * 0.15) : ymin - span * 0.2;
+      ymax = asPct ? Math.min(1, ymax + span * 0.15) : ymax + span * 0.2;
+
+      const w = 520, h = 230, pad = { l: 56, r: 22, t: 20, b: 44 };
+      const svg = svgEl("svg", { viewBox: `0 0 ${w} ${h}`, class: "chart" });
+      const ih = h - pad.t - pad.b, iw = w - pad.l - pad.r;
+      const sy = v => pad.t + ih - ((v - ymin) / (ymax - ymin || 1)) * ih;
+
+      [0, 0.5, 1].forEach(f => {
+        const val = ymin + f * (ymax - ymin), y = sy(val);
+        svg.append(svgEl("line", { x1: pad.l, x2: w - pad.r, y1: y, y2: y, stroke: "#E5EDE8" }));
+        const t = svgEl("text", { x: pad.l - 8, y: y + 4, "text-anchor": "end", "font-size": 10.5, fill: "#4C695D" });
+        t.textContent = asPct ? (val * 100).toFixed(1) + "%" : fmt(val, 2);
+        svg.append(t);
+      });
+
+      items.forEach((it, idx) => {
+        const cx = pad.l + (idx + 0.5) * (iw / items.length);
+        const val = it[valueKey], ci = it[ciKey] || [val, val];
+        const yMean = sy(val), yLow = sy(ci[0] ?? val), yHigh = sy(ci[1] ?? val);
+        svg.append(svgEl("line", { x1: cx, x2: cx, y1: yLow, y2: yHigh, stroke: "#052D23", "stroke-width": 2.8 }));
+        svg.append(svgEl("line", { x1: cx - 10, x2: cx + 10, y1: yLow, y2: yLow, stroke: "#052D23", "stroke-width": 2.2 }));
+        svg.append(svgEl("line", { x1: cx - 10, x2: cx + 10, y1: yHigh, y2: yHigh, stroke: "#052D23", "stroke-width": 2.2 }));
+        const dot = svgEl("circle", { cx, cy: yMean, r: 8, fill: idx % 2 === 0 ? "#E6FF55" : "#052D23", stroke: "#052D23", "stroke-width": 2.2 });
+        const disp = asPct ? `${(val * 100).toFixed(2)}% [${(ci[0] * 100).toFixed(1)}%, ${(ci[1] * 100).toFixed(1)}%]` : `${fmt(val, 3)} [${fmt(ci[0], 2)}, ${fmt(ci[1], 2)}]`;
+        attachTip(dot, `${it.label} (n=${it.n})`, `Estimate: ${disp}`);
+        svg.append(dot);
+        const lbl = svgEl("text", { x: cx, y: h - 12, "text-anchor": "middle", "font-size": 11.5, "font-weight": 700, fill: "#052D23" });
+        const sLbl = String(it.label);
+        lbl.textContent = sLbl.length > 12 ? sLbl.slice(0, 11) + "\u2026" : sLbl;
+        svg.append(lbl);
+      });
+      return svg;
+    }
+
+    function svgDualDistributions(dist, labelA, labelB) {
+      const w = 480, h = 220, pad = { l: 44, r: 16, t: 18, b: 34 };
+      const svg = svgEl("svg", { viewBox: `0 0 ${w} ${h}`, class: "chart" });
+      const da = dist.a_density || [], db = dist.b_density || [], ranges = dist.ranges || [];
+      if (!da.length) return svg;
+      const maxD = Math.max(...da, ...db, 0.01), iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
+      const grpW = iw / da.length, barW = Math.max(2, grpW * 0.42);
+
+      [0, 0.5, 1].forEach(f => {
+        const y = pad.t + ih * (1 - f);
+        svg.append(svgEl("line", { x1: pad.l, x2: w - pad.r, y1: y, y2: y, stroke: "#E5EDE8" }));
+        const lbl = svgEl("text", { x: pad.l - 6, y: y + 4, "text-anchor": "end", "font-size": 10, fill: "#4C695D" });
+        lbl.textContent = Math.round(maxD * f * 100) + "%"; svg.append(lbl);
+      });
+
+      da.forEach((va, i) => {
+        const vb = db[i] || 0, x0 = pad.l + i * grpW + 1, ha = (va / maxD) * ih, hb = (vb / maxD) * ih;
+        const ra = svgEl("rect", { x: x0, y: pad.t + ih - ha, width: barW, height: Math.max(1, ha), rx: 3, fill: "#052D23" });
+        const rb = svgEl("rect", { x: x0 + barW + 1, y: pad.t + ih - hb, width: barW, height: Math.max(1, hb), rx: 3, fill: "#E6FF55", stroke: "#0A3C23", "stroke-width": 0.8 });
+        const r = ranges[i] || [0, 0];
+        attachTip(ra, `${labelA} [${fmt(r[0], 2)}, ${fmt(r[1], 2)}]`, `Count: ${dist.a_counts[i]} (${(va * 100).toFixed(1)}%)`);
+        attachTip(rb, `${labelB} [${fmt(r[0], 2)}, ${fmt(r[1], 2)}]`, `Count: ${dist.b_counts[i]} (${(vb * 100).toFixed(1)}%)`);
+        svg.append(ra, rb);
+      });
+
+      [0, Math.floor(da.length / 2), da.length - 1].forEach(idx => {
+        const r = ranges[idx]; if (!r) return;
+        const lbl = svgEl("text", { x: pad.l + (idx + 0.5) * grpW, y: h - 10, "text-anchor": "middle", "font-size": 10, fill: "#4C695D" });
+        lbl.textContent = fmt((r[0] + r[1]) / 2, 2); svg.append(lbl);
+      });
+      return svg;
+    }
+
+    function svgScatter(points, xLabel = "Actual", yLabel = "Predicted", mode = "identity") {
+      // mode: "identity" (y=x), "zero" (y=0 residual), or "none"
+      const w = 480, h = 260, pad = { l: 54, r: 20, t: 18, b: 40 };
+      const svg = svgEl("svg", { viewBox: `0 0 ${w} ${h}`, class: "chart" });
+      if (!points || !points.length) return svg;
+      const xs = points.map(p => p.x ?? p.actual ?? p.predicted);
+      const ys = points.map(p => p.y ?? p.residual ?? p.predicted);
+      let xmin = Math.min(...xs), xmax = Math.max(...xs), ymin = Math.min(...ys), ymax = Math.max(...ys);
+      if (mode === "identity") {
+        const lo = Math.min(xmin, ymin), hi = Math.max(xmax, ymax);
+        xmin = ymin = lo; xmax = ymax = hi;
+      }
+      if (xmin === xmax) { xmin -= 1; xmax += 1; }
+      if (ymin === ymax) { ymin -= 1; ymax += 1; }
+      const iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
+      const sx = v => pad.l + ((v - xmin) / (xmax - xmin)) * iw;
+      const sy = v => pad.t + ih - ((v - ymin) / (ymax - ymin)) * ih;
+
+      [0, 0.5, 1].forEach(f => {
+        const yv = ymin + f * (ymax - ymin);
+        svg.append(svgEl("line", { x1: pad.l, x2: w - pad.r, y1: sy(yv), y2: sy(yv), stroke: "#E5EDE8" }));
+        const yl = svgEl("text", { x: pad.l - 6, y: sy(yv) + 4, "text-anchor": "end", "font-size": 10, fill: "#4C695D" });
+        yl.textContent = fmt(yv, 2); svg.append(yl);
+        const xv = xmin + f * (xmax - xmin);
+        const xl = svgEl("text", { x: sx(xv), y: h - 22, "text-anchor": "middle", "font-size": 10, fill: "#4C695D" });
+        xl.textContent = fmt(xv, 2); svg.append(xl);
+      });
+
+      if (mode === "identity") {
+        svg.append(svgEl("line", { x1: sx(xmin), y1: sy(xmin), x2: sx(xmax), y2: sy(xmax), stroke: "#0A3C23", "stroke-width": 1.8, "stroke-dasharray": "5 4" }));
+      } else if (mode === "zero" && ymin <= 0 && ymax >= 0) {
+        svg.append(svgEl("line", { x1: pad.l, y1: sy(0), x2: w - pad.r, y2: sy(0), stroke: "#0A3C23", "stroke-width": 1.8, "stroke-dasharray": "5 4" }));
+      }
+      points.forEach(p => {
+        const xVal = p.x ?? p.actual ?? p.predicted;
+        const yVal = p.y ?? p.residual ?? p.predicted;
+        const dot = svgEl("circle", { cx: sx(xVal), cy: sy(yVal), r: 3.5, fill: "#052D23", opacity: 0.72, stroke: "#E6FF55", "stroke-width": 0.7 });
+        attachTip(dot, `${xLabel} vs ${yLabel}`, `${xLabel}: ${fmt(xVal, 3)} | ${yLabel}: ${fmt(yVal, 3)}`);
+        svg.append(dot);
+      });
+
+      const axX = svgEl("text", { x: pad.l + iw / 2, y: h - 5, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#052D23" });
+      axX.textContent = xLabel; svg.append(axX);
+      return svg;
+    }
+
+    function svgRocCurve(roc) {
+      const w = 440, h = 250, pad = { l: 50, r: 20, t: 18, b: 38 };
+      const svg = svgEl("svg", { viewBox: `0 0 ${w} ${h}`, class: "chart" });
+      const iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
+      const sx = v => pad.l + v * iw, sy = v => pad.t + ih - v * ih;
+      [0, 0.5, 1].forEach(f => {
+        svg.append(svgEl("line", { x1: pad.l, x2: w - pad.r, y1: sy(f), y2: sy(f), stroke: "#E5EDE8" }));
+        const yl = svgEl("text", { x: pad.l - 6, y: sy(f) + 4, "text-anchor": "end", "font-size": 10, fill: "#4C695D" });
+        yl.textContent = f.toFixed(1); svg.append(yl);
+      });
+      svg.append(svgEl("line", { x1: sx(0), y1: sy(0), x2: sx(1), y2: sy(1), stroke: "#94A39B", "stroke-dasharray": "4 4", "stroke-width": 1.5 }));
+      const pts = (roc.points || []).map(p => `${sx(p.fpr)},${sy(p.tpr)}`).join(" ");
+      if (pts) svg.append(svgEl("polyline", { points: pts, fill: "none", stroke: "#052D23", "stroke-width": 3 }));
+      const lbl = svgEl("text", { x: pad.l + iw / 2, y: h - 6, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#052D23" });
+      lbl.textContent = `False Positive Rate (AUC = ${fmt(roc.auc, 3)})`;
+      svg.append(lbl);
+      return svg;
+    }
+
+    function svgConfusionMatrix(cm) {
+      const labels = cm.labels || [], mat = cm.matrix || [];
+      const n = labels.length, cell = Math.max(42, Math.min(68, Math.floor(320 / Math.max(n, 1))));
+      const pad = { l: 100, t: 54, r: 20, b: 36 }, w = pad.l + n * cell + pad.r, h = pad.t + n * cell + pad.b;
+      const svg = svgEl("svg", { viewBox: `0 0 ${w} ${h}`, class: "chart" });
+      const maxVal = Math.max(...mat.flat(), 1);
+      const topTitle = svgEl("text", { x: pad.l + (n * cell) / 2, y: 18, "text-anchor": "middle", "font-size": 11.5, "font-weight": 700, fill: "#052D23" });
+      topTitle.textContent = "Predicted Class"; svg.append(topTitle);
+
+      labels.forEach((lbl, i) => {
+        const short = lbl.length > 12 ? lbl.slice(0, 11) + "\u2026" : lbl;
+        const cl = svgEl("text", { x: pad.l + i * cell + cell / 2, y: pad.t - 10, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#052D23" });
+        cl.textContent = short; svg.append(cl);
+        const rl = svgEl("text", { x: pad.l - 8, y: pad.t + i * cell + cell / 2 + 4, "text-anchor": "end", "font-size": 11, "font-weight": 700, fill: "#052D23" });
+        rl.textContent = short; svg.append(rl);
+      });
+
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          const val = mat[i]?.[j] ?? 0, ratio = val / maxVal, x = pad.l + j * cell, y = pad.t + i * cell;
+          const fill = i === j ? `rgba(5, 45, 35, ${0.18 + 0.82 * ratio})` : `rgba(217, 119, 6, ${0.06 + 0.55 * ratio})`;
+          const txtColor = (i === j && ratio > 0.45) ? "#E6FF55" : "#052D23";
+          const rect = svgEl("rect", { x: x + 2, y: y + 2, width: cell - 4, height: cell - 4, rx: 8, fill, stroke: "#D5E2DA" });
+          attachTip(rect, `Actual: ${labels[i]} \u2192 Predicted: ${labels[j]}`, `Count: ${val.toLocaleString()}`);
+          svg.append(rect);
+          const txt = svgEl("text", { x: x + cell / 2, y: y + cell / 2 + 5, "text-anchor": "middle", "font-size": 13, "font-weight": 800, fill: txtColor, "pointer-events": "none" });
+          txt.textContent = val; svg.append(txt);
+        }
+      }
+      return svg;
+    }
+
+    function svgModelComparison(comp) {
+      const w = 520, h = 215, pad = { l: 48, r: 18, t: 18, b: 36 };
+      const svg = svgEl("svg", { viewBox: `0 0 ${w} ${h}`, class: "chart" });
+      if (!comp || !comp.length) return svg;
+      const vals = comp.flatMap(c => [c.cv_score ?? 0, c.test_score ?? 0]);
+      const ymin = Math.min(0, ...vals), ymax = Math.max(1, ...vals);
+      const iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
+      const sy = v => pad.t + ih - ((v - ymin) / (ymax - ymin || 1)) * ih, zeroY = sy(0);
+
+      [ymin, (ymin + ymax) / 2, ymax].forEach(v => {
+        svg.append(svgEl("line", { x1: pad.l, x2: w - pad.r, y1: sy(v), y2: sy(v), stroke: "#E5EDE8" }));
+        const t = svgEl("text", { x: pad.l - 6, y: sy(v) + 4, "text-anchor": "end", "font-size": 10, fill: "#4C695D" });
+        t.textContent = fmt(v, 2); svg.append(t);
+      });
+
+      const gw = iw / comp.length, bw = Math.min(30, gw * 0.34);
+      comp.forEach((c, idx) => {
+        const cx = pad.l + (idx + 0.5) * gw;
+        [["cv_score", -bw - 2, "#0A3C23", "5-Fold CV"], ["test_score", 2, "#E6FF55", "Held-out Test"]].forEach(([key, off, fill, lbl]) => {
+          const val = c[key] ?? 0, yTop = Math.min(zeroY, sy(val)), bh = Math.max(2, Math.abs(zeroY - sy(val)));
+          const rect = svgEl("rect", { x: cx + off, y: yTop, width: bw, height: bh, rx: 5, fill, stroke: "#052D23", "stroke-width": 0.9 });
+          attachTip(rect, `${c.model} (${lbl})`, `Score: ${fmt(val, 4)}`);
+          svg.append(rect);
+        });
+        const name = svgEl("text", { x: cx, y: h - 10, "text-anchor": "middle", "font-size": 10.5, "font-weight": c.is_selected ? 800 : 600, fill: "#052D23" });
+        const shortM = c.model.replace(" regression", "").replace(" boosting", " Boost");
+        name.textContent = shortM + (c.is_selected ? " \u2605" : "");
+        svg.append(name);
+      });
+      return svg;
+    }
+
+    // ---------- TAB 1: PROFILE RENDERING ----------
+    function renderProfile() {
+      const p = state.profile, root = $("profile-root");
+      if (!p) return;
+      root.replaceChildren();
+
+      const row1 = el("div", null, "grid-2");
+      const distCard = el("div", null, "card");
+      const distHead = el("div", null, "card-header");
+      const distTitle = el("div");
+      distTitle.append(el("h2", "Column Distribution Explorer"), el("p", "Histograms for numeric columns or top category bars.", "subtext"));
+      const allColNames = [...p.numeric_summary.map(c => c.column), ...p.categorical_summary.map(c => c.column)];
+      const distSel = el("select");
+      allColNames.forEach(c => distSel.add(new Option(c, c)));
+      if (state.selectedDistCol && allColNames.includes(state.selectedDistCol)) distSel.value = state.selectedDistCol;
+      const distBody = el("div", null, "chart-box");
+      function drawDist(colName) {
+        state.selectedDistCol = colName;
+        const num = p.numeric_summary.find(c => c.column === colName);
+        if (num) {
+          distBody.replaceChildren(
+            svgHistogram(num.histogram),
+            el("p", `Mean ${fmt(num.mean, 3)} \u00b7 Median ${fmt(num.median, 3)} \u00b7 Std ${fmt(num.std, 3)} \u00b7 Skew ${fmt(num.skewness, 2)} \u00b7 Outliers ${num.outlier_count} (${num.outlier_pct}%)`, "subtext")
+          );
+        } else {
+          const cat = p.categorical_summary.find(c => c.column === colName);
+          if (cat) distBody.replaceChildren(svgHorizontalBars((cat.top_values || []).map(v => ({ label: v.value, value: v.count })), "value", "label", "#052D23", ""));
+        }
+      }
+      distSel.onchange = () => drawDist(distSel.value);
+      distHead.append(distTitle, distSel); distCard.append(distHead, distBody);
+      if (allColNames.length) drawDist(distSel.value);
+
+      const boxCard = el("div", null, "card");
+      boxCard.append(el("h2", "Outlier Distribution & Boxplots"), el("p", "1.5 \u00d7 IQR whiskers with extreme outlier points highlighted in red.", "subtext"));
+      const boxRows = p.numeric_summary.filter(c => c.boxplot).slice(0, 6).map(c => ({ label: c.column, box: c.boxplot }));
+      boxCard.append(boxRows.length ? svgBoxplots(boxRows) : el("p", "No numeric columns available for boxplots.", "subtext"));
+      row1.append(distCard, boxCard);
+      root.append(row1);
+
+      const row2 = el("div", null, "grid-2");
+      const corrCard = el("div", null, "card");
+      const corrHead = el("div", null, "card-header");
+      const corrInfo = el("div");
+      corrInfo.append(el("h2", "Correlation Heatmap"), el("p", "Pearson or Spearman correlation across numeric columns.", "subtext"));
+      const corrSel = el("select");
+      corrSel.add(new Option("Pearson r", "pearson")); corrSel.add(new Option("Spearman \u03c1", "spearman"));
+      corrSel.value = state.corrMode;
+      const corrBox = el("div", null, "chart-box");
+      function drawCorr() {
+        state.corrMode = corrSel.value;
+        corrBox.replaceChildren((p.correlation?.columns || []).length >= 2
+          ? svgHeatmap(p.correlation.columns, p.correlation[state.corrMode], state.corrMode)
+          : el("p", "Need at least 2 numeric columns with variation for a correlation matrix.", "subtext"));
+      }
+      corrSel.onchange = drawCorr; corrHead.append(corrInfo, corrSel); corrCard.append(corrHead, corrBox); drawCorr();
+
+      const healthCard = el("div", null, "card");
+      healthCard.append(el("h2", "Missingness & Outlier Rates"), el("p", "Columns ranked by missing or 1.5\u00d7IQR outlier percentage.", "subtext"));
+      healthCard.append(el("h3", "Missing Values (%)"), svgHorizontalBars((p.missing_by_column || []).slice(0, 6).map(m => ({ label: m.column, value: m.missing_pct })), "value", "label", "#052D23", "%"));
+      if ((p.outlier_distribution || []).length) {
+        healthCard.append(el("h3", "Outliers (% by 1.5\u00d7IQR)"), svgHorizontalBars(p.outlier_distribution.slice(0, 6).map(o => ({ label: o.column, value: o.outlier_pct })), "value", "label", "#0A3C23", "%"));
+      }
+      row2.append(corrCard, healthCard);
+      root.append(row2);
+
+      if ((p.datetime_summary || []).length) {
+        const dtCard = el("div", null, "card");
+        dtCard.append(el("h2", "Detected Datetime Columns"), el("p", "Time columns are extracted into calendar features for ML and checked for autocorrelation.", "subtext"));
+        const wrap = el("div", null, "table-wrap");
+        const tbl = el("table");
+        tbl.innerHTML = "<thead><tr><th>Column</th><th class='num'>Valid</th><th class='num'>Missing</th><th>Earliest</th><th>Latest</th><th class='num'>Span (days)</th></tr></thead>";
+        const tb = el("tbody");
+        p.datetime_summary.forEach(d => {
+          const tr = tb.insertRow();
+          [d.column, d.valid, d.missing, d.min_date.slice(0, 19), d.max_date.slice(0, 19), fmt(d.span_days, 1)].forEach((v, idx) => tr.append(el("td", v, [1, 2, 5].includes(idx) ? "num" : "")));
+        });
+        tbl.append(tb); wrap.append(tbl); dtCard.append(wrap); root.append(dtCard);
+      }
+
+      if (p.numeric_summary.length) {
+        const numCard = el("div", null, "card");
+        numCard.append(el("h2", "Numeric Column Summaries"));
+        const wrap = el("div", null, "table-wrap"), tbl = el("table");
+        tbl.innerHTML = "<thead><tr><th>Column</th><th class='num'>Valid</th><th class='num'>Missing %</th><th class='num'>Mean</th><th class='num'>Std</th><th class='num'>Min</th><th class='num'>Median</th><th class='num'>Max</th><th class='num'>Outliers</th></tr></thead>";
+        const tb = el("tbody");
+        p.numeric_summary.forEach(c => {
+          const tr = tb.insertRow();
+          [c.column, c.count, `${c.missing_pct}%`, fmt(c.mean, 3), fmt(c.std, 3), fmt(c.min, 2), fmt(c.median, 3), fmt(c.max, 2), `${c.outlier_count} (${c.outlier_pct}%)`]
+            .forEach((v, idx) => tr.append(el("td", v, idx > 0 ? "num" : "")));
+        });
+        tbl.append(tb); wrap.append(tbl); numCard.append(wrap); root.append(numCard);
+      }
+
+      if (p.categorical_summary.length) {
+        const catCard = el("div", null, "card");
+        catCard.append(el("h2", "Categorical Column Summaries"));
+        const wrap = el("div", null, "table-wrap"), tbl = el("table");
+        tbl.innerHTML = "<thead><tr><th>Column</th><th class='num'>Valid</th><th class='num'>Missing %</th><th class='num'>Unique</th><th>Top Value</th><th class='num'>Top Share</th></tr></thead>";
+        const tb = el("tbody");
+        p.categorical_summary.forEach(c => {
+          const tr = tb.insertRow();
+          [c.column, c.count, `${c.missing_pct}%`, c.unique, c.top_value ?? "\u2014", `${c.top_pct}%`]
+            .forEach((v, idx) => tr.append(el("td", v, [1, 2, 3, 5].includes(idx) ? "num" : "")));
+        });
+        tbl.append(tb); wrap.append(tbl); catCard.append(wrap); root.append(catCard);
+      }
+
+      if (p.preview && p.preview.rows.length) {
+        const prevCard = el("div", null, "card");
+        prevCard.append(el("h2", `Data Preview (first ${p.preview.shown} of ${p.preview.total_rows.toLocaleString()} rows)`));
+        const wrap = el("div", null, "table-wrap"), tbl = el("table"), thead = el("thead"), hr = el("tr");
+        p.preview.columns.forEach(c => hr.append(el("th", c)));
+        thead.append(hr); tbl.append(thead);
+        const tb = el("tbody");
+        p.preview.rows.forEach(row => {
+          const tr = tb.insertRow();
+          row.forEach(val => tr.append(el("td", val ?? "\u2014")));
+        });
+        tbl.append(tb); wrap.append(tbl); prevCard.append(wrap); root.append(prevCard);
+      }
+    }
+
+    // ---------- TAB 2: VALIDATION RENDERING ----------
+    function renderValidation() {
+      const r = state.validation, root = $("trust-root");
+      if (!r) return;
+      root.replaceChildren();
+
+      if (r.datetime_warning) root.append(el("div", r.datetime_warning, "alert warn"));
+
+      const banner = el("div", null, "trust-banner");
+      const left = el("div");
+      left.append(el("div", `${r.score}/100`, "trust-score-num"), el("span", r.verdict, "badge lime"));
+      const right = el("div"); right.style.flex = "1";
+      const headline = r.mode === "paired" ? `Paired: ${r.col_a} vs ${r.col_b}` : `${r.metric} across ${r.group} (${r.groups.length} groups)`;
+      right.append(el("h2", headline), el("p", r.summary));
+      right.querySelector("h2").style.color = "#FFFFFF"; right.querySelector("p").style.color = "#DCECE3";
+      banner.append(left, right); root.append(banner);
+
+      const chkCard = el("div", null, "card");
+      chkCard.append(el("h2", "Validation Audit Checklist"));
+      const ul = el("ul", null, "check-list");
+      r.checks.forEach(c => {
+        const li = el("li", null, "check-item");
+        li.append(el("span", c.status, "badge " + c.status));
+        const body = el("div");
+        body.append(el("strong", `${c.check}${c.penalty ? ` (-${c.penalty} pts)` : ""}`), el("span", c.message));
+        li.append(body); ul.append(li);
+      });
+      chkCard.append(ul); root.append(chkCard);
+
+      if (r.mode === "multi_group") {
+        const statGrid = el("div", null, "grid-2");
+        const anovaCard = el("div", null, "card");
+        const av = r.anova, kw = r.kruskal_wallis;
+        anovaCard.append(
+          el("h3", "Multi-Group Omnibus Tests"),
+          el("p", `Welch / Alexander-Govern ANOVA p = ${fmt(av.welch_p_value, 4)} (classic F = ${fmt(av.f_statistic, 2)}, p = ${fmt(av.f_p_value, 4)})`),
+          el("p", `Effect size \u03b7\u00b2 = ${fmt(av.eta_squared, 3)} (95% Boot CI [${fmt(av.eta_squared_ci_95?.[0], 3)}, ${fmt(av.eta_squared_ci_95?.[1], 3)}])`, "subtext"),
+          el("p", `Kruskal-Wallis H = ${fmt(kw.h_statistic, 2)}, p = ${fmt(kw.p_value, 4)} (\u03b5\u00b2 = ${fmt(kw.epsilon_squared, 3)})`),
+          el("p", kw.interpretation, "subtext")
+        );
+        const ciCard = el("div", null, "card");
+        ciCard.append(el("h3", "Group Means & 95% Confidence Intervals"), svgGroupCIs(r.group_stats_list));
+        statGrid.append(anovaCard, ciCard); root.append(statGrid);
+
+        const boxCard = el("div", null, "card");
+        boxCard.append(el("h3", "Group Outlier Boxplots"), svgBoxplots(r.charts.multi_boxplots));
+        root.append(boxCard);
+
+        const phCard = el("div", null, "card");
+        phCard.append(el("h3", "Pairwise Post-Hoc Comparisons (Holm-Bonferroni Adjusted)"));
+        const wrap = el("div", null, "table-wrap"), tbl = el("table");
+        tbl.innerHTML = "<thead><tr><th>Pair</th><th class='num'>Mean Diff</th><th class='num'>95% CI</th><th class='num'>Cohen d</th><th class='num'>Raw p</th><th class='num'>Holm p</th><th>Significant</th></tr></thead>";
+        const tb = el("tbody");
+        (r.pairwise_posthoc || []).forEach(p => {
+          const tr = tb.insertRow();
+          tr.append(
+            el("td", `${p.group_a} vs ${p.group_b}`),
+            el("td", fmt(p.diff_mean, 3), "num"),
+            el("td", `[${fmt(p.diff_ci_95[0], 2)}, ${fmt(p.diff_ci_95[1], 2)}]`, "num"),
+            el("td", fmt(p.cohens_d, 2), "num"),
+            el("td", fmt(p.p_raw, 4), "num"),
+            el("td", fmt(p.p_holm, 4), "num")
+          );
+          const sTd = el("td"); sTd.append(el("span", p.significant_holm ? "Yes" : "No", "badge " + (p.significant_holm ? "pass" : "warn")));
+          tr.append(sTd);
+        });
+        tbl.append(tb); wrap.append(tbl); phCard.append(wrap); root.append(phCard);
+      } else if (r.mode === "proportions") {
+        const g2 = el("div", null, "grid-2");
+        const rateCard = el("div", null, "card");
+        rateCard.append(
+          el("h3", `Conversion / Positive Rate ('${r.metric}' = '${r.positive_label}')`),
+          el("p", `Chi-square = ${fmt(r.chi2, 3)}, p = ${fmt(r.p_value, 4)}, Cram\u00e9r's V = ${fmt(r.effect_size, 3)}`)
+        );
+        if (r.two_group_metrics) {
+          const t = r.two_group_metrics;
+          rateCard.append(
+            el("p", `Rate Diff: ${(t.rate_diff * 100).toFixed(2)} pp (95% CI [${(t.rate_diff_ci_95[0] * 100).toFixed(2)}, ${(t.rate_diff_ci_95[1] * 100).toFixed(2)}])`),
+            el("p", `Relative Lift: ${fmt(t.relative_lift_pct, 1)}% \u00b7 Odds Ratio: ${fmt(t.odds_ratio, 3)}`, "subtext")
+          );
+        }
+        const wrap = el("div", null, "table-wrap"), tbl = el("table");
+        tbl.innerHTML = "<thead><tr><th>Group</th><th class='num'>N</th><th class='num'>Positives</th><th class='num'>Rate</th><th class='num'>Wilson 95% CI</th></tr></thead>";
+        const tb = el("tbody");
+        r.group_rates.forEach(gr => {
+          const tr = tb.insertRow();
+          [gr.label, gr.n, gr.successes, `${(gr.rate * 100).toFixed(2)}%`, `[${(gr.rate_ci_95[0] * 100).toFixed(1)}%, ${(gr.rate_ci_95[1] * 100).toFixed(1)}%]`]
+            .forEach((v, idx) => tr.append(el("td", v, idx > 0 ? "num" : "")));
+        });
+        tbl.append(tb); wrap.append(tbl); rateCard.append(wrap);
+
+        const ciCard = el("div", null, "card");
+        ciCard.append(el("h3", "Group Rates & Wilson 95% CIs"), svgGroupCIs(r.group_rates, "rate", "rate_ci_95", true));
+        g2.append(rateCard, ciCard); root.append(g2);
+      } else if (r.mode === "paired") {
+        const g2 = el("div", null, "grid-2");
+        const pCard = el("div", null, "card");
+        pCard.append(
+          el("h3", `Paired Comparison (n = ${r.n_pairs} pairs)`),
+          el("p", `${r.col_a} Mean: ${fmt(r.a_stats.mean, 3)} [95% CI ${fmt(r.a_stats.mean_ci_95[0], 2)}, ${fmt(r.a_stats.mean_ci_95[1], 2)}]`),
+          el("p", `${r.col_b} Mean: ${fmt(r.b_stats.mean, 3)} [95% CI ${fmt(r.b_stats.mean_ci_95[0], 2)}, ${fmt(r.b_stats.mean_ci_95[1], 2)}]`),
+          el("p", `Paired t-test p = ${fmt(r.p_value, 4)} | Mean Diff = ${fmt(r.mean_diff, 3)} (95% CI [${fmt(r.diff_ci_95[0], 2)}, ${fmt(r.diff_ci_95[1], 2)}])`),
+          el("p", `Wilcoxon Signed-Rank W = ${fmt(r.wilcoxon.statistic, 1)}, p = ${fmt(r.wilcoxon.p_value, 4)} | Median Diff = ${fmt(r.median_diff, 3)}`),
+          el("p", `Bootstrap (${r.bootstrap.n_resamples}x): Mean Diff CI [${fmt(r.bootstrap.mean_diff_ci_95[0], 2)}, ${fmt(r.bootstrap.mean_diff_ci_95[1], 2)}]`, "subtext")
+        );
+        const boxCard = el("div", null, "card");
+        boxCard.append(el("h3", `Paired Differences (${r.col_a} - ${r.col_b}) Boxplot`), svgBoxplots([{ label: "Paired Diff", box: r.diff_boxplot }]));
+        g2.append(pCard, boxCard); root.append(g2);
+      } else {
+        // Classic 2-group detailed view
+        const statGrid = el("div", null, "grid-3"), gs = r.group_stats;
+        const cardGroups = el("div", null, "card");
+        cardGroups.append(
+          el("h3", "Group Estimates & 95% CIs"),
+          el("p", `${gs.a.label} (n=${gs.a.n}): Mean ${fmt(gs.a.mean, 3)} [95% CI ${fmt(gs.a.mean_ci_95?.[0], 2)}, ${fmt(gs.a.mean_ci_95?.[1], 2)}]`),
+          el("p", `${gs.a.label} Median: ${fmt(gs.a.median, 3)} [Boot CI ${fmt(gs.a.median_ci_95?.[0], 2)}, ${fmt(gs.a.median_ci_95?.[1], 2)}]`, "subtext"),
+          el("p", `${gs.b.label} (n=${gs.b.n}): Mean ${fmt(gs.b.mean, 3)} [95% CI ${fmt(gs.b.mean_ci_95?.[0], 2)}, ${fmt(gs.b.mean_ci_95?.[1], 2)}]`),
+          el("p", `${gs.b.label} Median: ${fmt(gs.b.median, 3)} [Boot CI ${fmt(gs.b.median_ci_95?.[0], 2)}, ${fmt(gs.b.median_ci_95?.[1], 2)}]`, "subtext")
+        );
+        const cardTests = el("div", null, "card"), mw = r.mann_whitney || {};
+        cardTests.append(
+          el("h3", "Parametric & Non-Parametric Tests"),
+          el("p", `Welch's t-test: p = ${fmt(r.p_value, 4)} | Diff = ${fmt(r.diff_mean, 3)} (95% CI [${fmt(r.diff_ci_95?.[0], 2)}, ${fmt(r.diff_ci_95?.[1], 2)}])`),
+          el("p", `Cohen's d = ${fmt(r.effect_size, 3)} (95% CI [${fmt(r.effect_size_ci_95?.[0], 2)}, ${fmt(r.effect_size_ci_95?.[1], 2)}])`, "subtext"),
+          el("p", `Mann-Whitney U = ${fmt(mw.u_statistic, 1)}, p = ${fmt(mw.p_value, 4)} (rank-biserial r = ${fmt(mw.rank_biserial, 3)})`),
+          el("p", mw.interpretation || "", "subtext")
+        );
+        const boot = r.bootstrap || {}, cardBoot = el("div", null, "card");
+        cardBoot.append(
+          el("h3", `Bootstrap CIs (${boot.n_resamples || 2000} resamples)`),
+          el("p", `Mean Diff 95% CI: [${fmt(boot.mean_diff_ci_95?.[0], 3)}, ${fmt(boot.mean_diff_ci_95?.[1], 3)}]`),
+          el("p", `Median Diff 95% CI: [${fmt(boot.median_diff_ci_95?.[0], 3)}, ${fmt(boot.median_diff_ci_95?.[1], 3)}]`),
+          el("p", `Cohen's d 95% CI: [${fmt(boot.cohens_d_ci_95?.[0], 2)}, ${fmt(boot.cohens_d_ci_95?.[1], 2)}]`, "subtext")
+        );
+        statGrid.append(cardGroups, cardTests, cardBoot); root.append(statGrid);
+
+        const chartGrid = el("div", null, "grid-2");
+        const c1 = el("div", null, "card"); c1.append(el("h3", "Group Means & 95% Confidence Intervals"), svgGroupCIs([gs.a, gs.b]));
+        const c2 = el("div", null, "card"); c2.append(el("h3", `Distribution Comparison (${gs.a.label} dark vs ${gs.b.label} lime)`), svgDualDistributions(r.charts.distributions, gs.a.label, gs.b.label));
+        chartGrid.append(c1, c2); root.append(chartGrid);
+
+        const boxCard = el("div", null, "card");
+        boxCard.append(el("h3", "Group Outlier Boxplots"), svgBoxplots([{ label: gs.a.label, box: r.charts.boxplots.a }, { label: gs.b.label, box: r.charts.boxplots.b }]));
+        root.append(boxCard);
+      }
+
+      if (r.confounder_breakdown && r.confounder_breakdown.length) {
+        const subCard = el("div", null, "card");
+        subCard.append(el("h2", `Subgroup Breakdown by '${r.confounder_column}'`));
+        const wrap = el("div", null, "table-wrap"), tbl = el("table");
+        const g1 = r.groups[0], g2 = r.groups[1];
+        tbl.innerHTML = `<thead><tr><th>${r.confounder_column}</th><th class='num'>${g1} (n)</th><th class='num'>${g1} Mean (95% CI)</th><th class='num'>${g2} (n)</th><th class='num'>${g2} Mean (95% CI)</th><th class='num'>Gap</th></tr></thead>`;
+        const tb = el("tbody");
+        r.confounder_breakdown.forEach(s => {
+          const tr = tb.insertRow();
+          [s.level, s.a_n, `${fmt(s.a_mean, 2)} [${fmt(s.a_ci?.[0], 2)}, ${fmt(s.a_ci?.[1], 2)}]`,
+           s.b_n, `${fmt(s.b_mean, 2)} [${fmt(s.b_ci?.[0], 2)}, ${fmt(s.b_ci?.[1], 2)}]`, fmt(s.gap, 3)]
+            .forEach((v, idx) => tr.append(el("td", v, idx > 0 ? "num" : "")));
+        });
+        tbl.append(tb); wrap.append(tbl); subCard.append(wrap); root.append(subCard);
+      }
+
+      if (r.chi_square_covariates && r.chi_square_covariates.length) {
+        const covCard = el("div", null, "card");
+        covCard.append(el("h3", "Covariate Balance Check (Chi-Square + Benjamini-Hochberg FDR)"));
+        const wrap = el("div", null, "table-wrap"), tbl = el("table");
+        tbl.innerHTML = "<thead><tr><th>Covariate</th><th class='num'>Chi2</th><th class='num'>Raw p</th><th class='num'>FDR p</th><th class='num'>Cramer's V</th><th>Balance</th></tr></thead>";
+        const tb = el("tbody");
+        r.chi_square_covariates.forEach(c => {
+          const tr = tb.insertRow();
+          tr.append(el("td", c.column), el("td", fmt(c.chi2, 2), "num"), el("td", fmt(c.p_value, 4), "num"), el("td", fmt(c.p_fdr ?? c.p_value, 4), "num"), el("td", fmt(c.cramers_v, 3), "num"));
+          const stTd = el("td"); stTd.append(el("span", (c.imbalanced_fdr ?? c.imbalanced) ? "Imbalanced (FDR<0.05)" : "Balanced", "badge " + ((c.imbalanced_fdr ?? c.imbalanced) ? "warn" : "pass")));
+          tr.append(stTd);
+        });
+        tbl.append(tb); wrap.append(tbl); covCard.append(wrap); root.append(covCard);
+      }
+    }
+
+    // ---------- TAB 3: CHI-SQUARE ----------
+    function renderChiSquare() {
+      const r = state.chisquare, root = $("chi-root");
+      if (!r) return;
+      root.replaceChildren();
+      if (r.warning) root.append(el("div", r.warning, "alert warn"));
+      root.append(el("div", r.interpretation, "alert info"));
+
+      const stats = el("div", null, "grid-3");
+      [
+        ["Chi-Square (\u03c7\u00b2)", fmt(r.chi2, 3), `dof = ${r.dof}, n = ${r.n}`],
+        ["p-value", fmt(r.p_value, 5), r.p_value < 0.05 ? "Statistically significant (p < 0.05)" : "Not significant (p \u2265 0.05)"],
+        ["Cram\u00e9r's V", fmt(r.cramers_v, 3), `95% Boot CI [${fmt(r.cramers_v_ci_95?.[0], 2)}, ${fmt(r.cramers_v_ci_95?.[1], 2)}]`],
+      ].forEach(([k, v, s]) => {
+        const c = el("div", null, "card");
+        c.append(el("h3", k), el("div", v, "trust-score-num"), el("p", s, "subtext"));
+        c.querySelector(".trust-score-num").style.color = "var(--pine)";
+        c.querySelector(".trust-score-num").style.fontSize = "30px";
+        stats.append(c);
+      });
+      root.append(stats);
+
+      const tblCard = el("div", null, "card");
+      tblCard.append(el("h3", `Observed vs Expected Contingency Table (${r.col_a} \u00d7 ${r.col_b})`));
+      const wrap = el("div", null, "table-wrap"), tbl = el("table"), headRow = el("tr");
+      headRow.append(el("th", `${r.col_a} \\ ${r.col_b}`));
+      r.col_labels.forEach(c => headRow.append(el("th", c, "num")));
+      const thead = el("thead"); thead.append(headRow); tbl.append(thead);
+      const tb = el("tbody");
+      r.row_labels.forEach((rl, i) => {
+        const tr = tb.insertRow(); tr.append(el("td", rl));
+        r.col_labels.forEach((_, j) => tr.append(el("td", `${r.observed[i][j]} (exp ${fmt(r.expected[i][j], 1)})`, "num")));
+      });
+      tbl.append(tb); wrap.append(tbl); tblCard.append(wrap); root.append(tblCard);
+    }
+
+    // ---------- TAB 4: ML EXPLAINABILITY ----------
+    function renderExcludedChips() {
+      const wrap = $("exclude-wrap"), row = $("exclude-chips");
+      row.replaceChildren();
+      if (!state.excluded.length) { wrap.style.display = "none"; return; }
+      wrap.style.display = "block";
+      state.excluded.forEach(col => {
+        const ch = el("span", col + " ", "chip"), xBtn = el("button", "\u00d7");
+        xBtn.onclick = () => { state.excluded = state.excluded.filter(c => c !== col); renderExcludedChips(); runTrain(); };
+        ch.append(xBtn); row.append(ch);
+      });
+    }
+
+    async function investigateCol(colName) {
+      const box = $("investigate-root");
+      box.replaceChildren(el("div", `Investigating '${colName}'...`, "alert info"));
+      try {
+        const d = await api("/api/trust/investigate", buildForm({
+          target: $("target").value, feature: colName, exclude: JSON.stringify(state.excluded),
+        }));
+        const card = el("div", null, "card"), head = el("div", null, "card-header"), left = el("div");
+        left.append(el("h2", `Feature Investigation: ${d.feature}`), el("p", d.reason, "subtext"));
+        const exBtn = el("button", `Exclude '${d.feature}' & Re-train`, "btn btn-pine btn-sm");
+        exBtn.onclick = () => { if (!state.excluded.includes(d.feature)) state.excluded.push(d.feature); renderExcludedChips(); runTrain(); };
+        head.append(left, exBtn); card.append(head);
+
+        const evList = el("ul", null, "check-list");
+        (d.evidence || []).forEach(ev => {
+          const li = el("li", null, "check-item");
+          li.append(el("span", d.flagged_as_leak ? "LEAK" : "INFO", "badge " + (d.flagged_as_leak ? "fail" : "pass")), el("span", ev));
+          evList.append(li);
+        });
+        card.append(evList);
+
+        if (d.sample_mappings && d.sample_mappings.length) {
+          const wrap = el("div", null, "table-wrap"); wrap.style.marginTop = "12px";
+          const tbl = el("table");
+          tbl.innerHTML = "<thead><tr><th>Feature Value / Segment</th><th>Target Pattern</th><th class='num'>Train Rows</th></tr></thead>";
+          const tb = el("tbody");
+          d.sample_mappings.forEach(m => {
+            const tr = tb.insertRow(); tr.append(el("td", m.feature_value), el("td", m.target_summary), el("td", m.count, "num"));
+          });
+          tbl.append(tb); wrap.append(tbl); card.append(wrap);
+        }
+        if (d.scatter_points && d.scatter_points.length) {
+          card.append(el("h3", `${d.feature} vs ${$("target").value}`), svgScatter(d.scatter_points, d.feature, $("target").value, "none"));
+        }
+        box.replaceChildren(card);
+        card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      } catch (e) {
+        box.replaceChildren(el("div", e.message, "alert fail"));
+      }
+    }
+
+    function renderPrediction() {
+      const r = state.prediction, root = $("model-root");
+      if (!r) return;
+      root.replaceChildren();
+
+      if (r.leaks && r.leaks.length) {
+        const leakBox = el("div", null, "alert fail");
+        const top = el("div"); top.style.display = "flex"; top.style.justifyContent = "space-between"; top.style.alignItems = "center"; top.style.flexWrap = "wrap"; top.style.gap = "10px";
+        top.append(el("strong", `Data Leakage Warning: ${r.leaks.join(", ")} flagged as suspicious.`));
+        const btnFix = el("button", "Exclude Flagged Leaks & Re-train", "btn btn-pine btn-sm");
+        btnFix.onclick = () => { r.leaks.forEach(c => { if (!state.excluded.includes(c)) state.excluded.push(c); }); renderExcludedChips(); runTrain(); };
+        top.append(btnFix); leakBox.append(top);
+        (r.leak_details || []).forEach(lk => {
+          const detailDiv = el("div"); detailDiv.style.marginTop = "10px";
+          detailDiv.append(el("div", `${lk.feature} (3-fold CV ${lk.single_feature_cv}): ${lk.reason}`));
+          const invBtn = el("button", `Investigate '${lk.feature}'`, "btn btn-outline btn-sm");
+          invBtn.style.marginTop = "6px"; invBtn.onclick = () => investigateCol(lk.feature);
+          detailDiv.append(invBtn); leakBox.append(detailDiv);
+        });
+        root.append(leakBox);
+      }
+
+      root.append(el("div", r.summary, "alert info"));
+
+      const g1 = el("div", null, "grid-2");
+      const compCard = el("div", null, "card");
+      compCard.append(el("h3", `Model Comparison (${r.task})`), svgModelComparison(r.model_comparison));
+      const cWrap = el("div", null, "table-wrap"); cWrap.style.marginTop = "10px";
+      const cTbl = el("table");
+      if (r.task === "classification") {
+        const hasAuc = (r.model_comparison || []).some(m => m.roc_auc !== undefined && m.roc_auc !== null);
+        cTbl.innerHTML = `<thead><tr><th>Model</th><th class='num'>CV</th><th class='num'>Bal Acc</th><th class='num'>Acc</th><th class='num'>F1</th>${hasAuc ? "<th class='num'>ROC-AUC</th>" : ""}</tr></thead>`;
+        const tb = el("tbody");
+        (r.model_comparison || []).forEach(m => {
+          const tr = tb.insertRow();
+          const cols = [m.model + (m.is_selected ? " \u2605" : ""), fmt(m.cv_score, 3), fmt(m.test_score, 3), fmt(m.accuracy, 3), fmt(m.f1_macro, 3)];
+          if (hasAuc) cols.push(fmt(m.roc_auc, 3));
+          cols.forEach((v, idx) => tr.append(el("td", v, idx > 0 ? "num" : "")));
+        });
+        cTbl.append(tb);
+      } else {
+        cTbl.innerHTML = "<thead><tr><th>Model</th><th class='num'>CV R\u00b2</th><th class='num'>Test R\u00b2</th><th class='num'>RMSE</th><th class='num'>MAE</th></tr></thead>";
+        const tb = el("tbody");
+        (r.model_comparison || []).forEach(m => {
+          const tr = tb.insertRow();
+          [m.model + (m.is_selected ? " \u2605" : ""), fmt(m.cv_score, 3), fmt(m.test_score, 3), fmt(m.rmse, 3), fmt(m.mae, 3)]
+            .forEach((v, idx) => tr.append(el("td", v, idx > 0 ? "num" : "")));
+        });
+        cTbl.append(tb);
+      }
+      cWrap.append(cTbl); compCard.append(cWrap);
+
+      const impCard = el("div", null, "card");
+      impCard.append(el("h3", "Permutation Feature Importance (\u00b1 std)"), svgHorizontalBars((r.importance || []).map(i => ({ label: i.feature, value: i.value, std: i.std })), "value", "label", "#052D23"));
+      const invChips = el("div", null, "chip-row");
+      (r.importance || []).slice(0, 6).forEach(i => {
+        const b = el("button", `Inspect ${i.feature}`, "btn btn-outline btn-sm");
+        b.onclick = () => investigateCol(i.feature); invChips.append(b);
+      });
+      impCard.append(invChips); g1.append(compCard, impCard); root.append(g1);
+
+      if (r.task === "classification" && r.confusion_matrix) {
+        const g2 = el("div", null, "grid-2");
+        const cmCard = el("div", null, "card");
+        cmCard.append(el("h3", "Held-Out Test Confusion Matrix"), svgConfusionMatrix(r.confusion_matrix));
+        const repCard = el("div", null, "card"), cs = r.classification_summary || {};
+        repCard.append(
+          el("h3", "Classification Report"),
+          el("p", `Accuracy: ${fmt(cs.accuracy, 3)} \u00b7 Balanced Acc: ${fmt(cs.balanced_accuracy, 3)} \u00b7 Macro F1: ${fmt(cs.macro_f1, 3)}` + (cs.roc_auc ? ` \u00b7 ROC-AUC: ${fmt(cs.roc_auc, 3)}` : ""), "subtext")
+        );
+        const rw = el("div", null, "table-wrap"), rt = el("table");
+        rt.innerHTML = "<thead><tr><th>Class</th><th class='num'>Precision</th><th class='num'>Recall</th><th class='num'>F1</th><th class='num'>Support</th></tr></thead>";
+        const rtb = el("tbody");
+        (r.classification_report || []).forEach(row => {
+          const tr = rtb.insertRow();
+          [row.label, fmt(row.precision, 3), fmt(row.recall, 3), fmt(row.f1, 3), row.support].forEach((v, idx) => tr.append(el("td", v, idx > 0 ? "num" : "")));
+        });
+        rt.append(rtb); rw.append(rt); repCard.append(rw);
+        g2.append(cmCard, repCard); root.append(g2);
+
+        if (r.roc_curve) {
+          const rocCard = el("div", null, "card");
+          rocCard.append(el("h3", `ROC Curve (Positive Class: '${r.roc_curve.positive_label}')`), svgRocCurve(r.roc_curve));
+          root.append(rocCard);
+        }
+      } else if (r.actual_vs_predicted) {
+        const g2 = el("div", null, "grid-2"), rm = r.regression_metrics || {};
+        const avpCard = el("div", null, "card");
+        avpCard.append(
+          el("h3", "Actual vs Predicted (Held-Out Test Set)"),
+          el("p", `R\u00b2: ${fmt(rm.r2, 3)} \u00b7 RMSE: ${fmt(rm.rmse, 3)} \u00b7 MAE: ${fmt(rm.mae, 3)}`, "subtext"),
+          svgScatter(r.actual_vs_predicted, "Actual", "Predicted", "identity")
+        );
+        const resCard = el("div", null, "card");
+        resCard.append(
+          el("h3", "Residuals vs Predicted"),
+          el("p", `Residual Mean: ${fmt(rm.residual_mean, 3)} (SD ${fmt(rm.residual_std, 3)})`, "subtext"),
+          svgScatter(r.residuals || [], "Predicted", "Residual", "zero")
+        );
+        g2.append(avpCard, resCard); root.append(g2);
+      }
+
+      if (r.notes && r.notes.length) {
+        const nCard = el("div", null, "card");
+        nCard.append(el("h3", "Preprocessing Notes"), ...r.notes.map(n => el("p", n, "subtext")));
+        root.append(nCard);
+      }
+    }
+
+    // ---------- HISTORY ----------
+    async function loadHistory() {
+      const root = $("history-root");
+      try {
+        const list = await api("/api/trust/history");
+        if (!list.length) { root.replaceChildren(el("div", "No saved analyses yet.", "empty-state")); return; }
+        const wrap = el("div", null, "history-list");
+        list.forEach(item => {
+          const row = el("div", null, "history-item"), left = el("div"), badge = el("span", item.kind.toUpperCase(), "badge lime");
+          badge.style.marginRight = "8px";
+          left.append(badge, el("strong", item.title), el("div", `${item.dataset_name} \u00b7 ${new Date(item.created_at).toLocaleString()} \u00b7 ${item.headline}`, "subtext"));
+          const btns = el("div"); btns.style.display = "flex"; btns.style.gap = "8px";
+          const openBtn = el("button", "Restore View", "btn btn-pine btn-sm");
+          openBtn.onclick = async () => {
+            const full = await api("/api/trust/history/" + item.id);
+            state.datasetName = full.dataset_name;
+            if (full.kind === "profile") { state.profile = full.payload; updateKPIs(); renderProfile(); switchTab("profile"); }
+            else if (full.kind === "validate") { state.validation = full.payload; updateKPIs(); renderValidation(); switchTab("validate"); }
+            else if (full.kind === "chisquare") { state.chisquare = full.payload; updateExportButtons(); renderChiSquare(); switchTab("stats"); }
+            else if (full.kind === "predict") { state.prediction = full.payload; updateExportButtons(); renderPrediction(); switchTab("ml"); }
+          };
+          const delBtn = el("button", "Delete", "btn btn-outline btn-sm");
+          delBtn.onclick = async () => { await fetch("/api/trust/history/" + item.id, { method: "DELETE", headers }); loadHistory(); };
+          btns.append(openBtn, delBtn); row.append(left, btns); wrap.append(row);
+        });
+        root.replaceChildren(wrap);
+      } catch (e) {
+        root.replaceChildren(el("div", e.message, "alert fail"));
+      }
+    }
+
+    // ---------- ACTIONS ----------
+    async function runCheck() {
+      $("trust-root").replaceChildren(el("div", "Running statistical checks...", "alert info"));
+      try {
+        const gMode = $("group-mode").value;
+        let groups;
+        if (gMode === "auto_bin") {
+          groups = ["__ALL__"];
+        } else if ($("multi-toggle").checked || gMode !== "exact") {
+          groups = [...$("multi-groups-box").querySelectorAll("input:checked")].map(c => c.value);
+          if (!groups.length) groups = ["__ALL__"];
+        } else {
+          groups = [$("a").value, $("b").value];
+        }
+        state.validation = await api("/api/trust/validate", buildForm({
+          mode: state.vmode,
+          metric: $("metric").value,
+          positive_label: $("pos-label").value,
+          group: $("group").value,
+          group_mode: gMode,
+          groups: JSON.stringify(groups),
+        }));
+        updateKPIs(); renderValidation();
+      } catch (e) {
+        $("trust-root").replaceChildren(el("div", e.message, "alert fail"));
+      }
+    }
+
+    async function runPairedCheck() {
+      $("trust-root").replaceChildren(el("div", "Running paired t-test, Wilcoxon, and bootstrap...", "alert info"));
+      try {
+        state.validation = await api("/api/trust/validate_paired", buildForm({
+          col_a: $("paired-a").value, col_b: $("paired-b").value,
+        }));
+        updateKPIs(); renderValidation();
+      } catch (e) {
+        $("trust-root").replaceChildren(el("div", e.message, "alert fail"));
+      }
+    }
+
+    async function runChiSquare() {
+      $("chi-root").replaceChildren(el("div", "Computing Chi-square contingency & Cram\u00e9r's V...", "alert info"));
+      try {
+        state.chisquare = await api("/api/trust/chisquare", buildForm({
+          col_a: $("chi-a").value, col_b: $("chi-b").value, collapse_top_n: $("chi-topn").checked ? "1" : "0",
+        }));
+        updateExportButtons(); renderChiSquare();
+      } catch (e) {
+        $("chi-root").replaceChildren(el("div", e.message, "alert fail"));
+      }
+    }
+
+    async function runTrain() {
+      $("model-root").replaceChildren(el("div", "Training 4 models via 5-fold CV & screening for leakage...", "alert info"));
+      $("investigate-root").replaceChildren();
+      try {
+        state.prediction = await api("/api/trust/predict", buildForm({ target: $("target").value, exclude: JSON.stringify(state.excluded) }));
+        updateExportButtons(); renderPrediction();
+      } catch (e) {
+        $("model-root").replaceChildren(el("div", e.message, "alert fail"));
+      }
+    }
+
+    async function exportPDF() {
+      setStatus("Generating PDF report...", true);
+      try {
+        const res = await fetch("/api/trust/report", {
+          method: "POST", headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({ dataset_name: state.datasetName || "TrustLayer Dataset", profile: state.profile, validation: state.validation, prediction: state.prediction, chisquare: state.chisquare }),
+        });
+        if (!res.ok) throw new Error("Failed to generate PDF report.");
+        const blob = await res.blob(), url = URL.createObjectURL(blob), a = document.createElement("a");
+        a.href = url; a.download = "trustlayer-report.pdf"; document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        setStatus("PDF report downloaded.", false);
+      } catch (e) {
+        setStatus(e.message, false);
+      }
+    }
+
+    $("file").onchange = () => { if ($("file").files[0]) { $("saved").value = ""; loadDataset("file"); } };
+    $("saved").onchange = () => { if ($("saved").value !== "") { $("file").value = ""; loadDataset("saved"); } };
+    $("metric").onchange = () => { if (state.vmode === "proportions") updatePositiveOptions(); };
+    $("group").onchange = updateGroupValues;
+    $("group-mode").onchange = () => populateValidationControls();
+    $("multi-toggle").onchange = () => populateValidationControls();
+    $("btn-apply-clean").onclick = applyCleaningAndReprofile;
+    $("check").onclick = runCheck;
+    $("check-paired").onclick = runPairedCheck;
+    $("run-chi").onclick = runChiSquare;
+    $("train").onclick = runTrain;
+    $("btn-sample").onclick = () => { $("file").value = ""; $("saved").value = ""; loadDataset("sample"); };
+    $("btn-sample-top").onclick = () => { $("file").value = ""; $("saved").value = ""; loadDataset("sample"); };
+    $("btn-export-pdf").onclick = exportPDF;
+    $("btn-export-pdf-hero").onclick = exportPDF;
+    $("btn-refresh-history").onclick = loadHistory;
+    $("btn-clear-history").onclick = async () => { await fetch("/api/trust/history", { method: "DELETE", headers }); loadHistory(); };
+
+    const dz = $("dropzone");
+    dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("drag"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("drag"));
+    dz.addEventListener("drop", e => {
+      e.preventDefault(); dz.classList.remove("drag");
+      if (e.dataTransfer.files?.length) { $("file").files = e.dataTransfer.files; $("saved").value = ""; loadDataset("file"); }
+    });
+
+    api("/api/trust/tables").then(list => {
+      if (list && list.length) {
+        state.tables = list;
+        list.forEach((t, i) => $("saved").add(new Option(t.label, i)));
+        $("saved-wrap").style.display = "block"; $("df-back").style.display = "inline";
+      }
+    }).catch(() => {});
+  </script>
+</body>
+</html>

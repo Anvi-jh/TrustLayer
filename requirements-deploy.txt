@@ -1,0 +1,8 @@
+scipy
+scikit-learn
+pandas
+flask
+fpdf2
+gunicorn
+openpyxl
+pyarrow

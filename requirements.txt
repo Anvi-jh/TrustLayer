@@ -1,0 +1,7 @@
+data_formulator==0.7.0
+scipy
+scikit-learn
+pandas
+flask
+fpdf2
+pytest

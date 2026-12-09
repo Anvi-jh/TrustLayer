@@ -1,0 +1,23 @@
+.env
+# Python environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Testing
+.pytest_cache/
+
+# IDE
+.vscode/
+
+# Local data and history
+*.db
+history.json
+.trustlayer/
+
+# OS
+.DS_Store
+Thumbs.db
+
+
